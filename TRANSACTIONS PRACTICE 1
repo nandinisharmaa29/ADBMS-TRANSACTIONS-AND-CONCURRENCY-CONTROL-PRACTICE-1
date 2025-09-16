@@ -1,0 +1,102 @@
+-- ==========================================
+-- FeePayments ACID Transactions Demonstration
+-- ==========================================
+
+-- Create table
+DROP TABLE IF EXISTS FeePayments;
+CREATE TABLE FeePayments (
+    payment_id INT PRIMARY KEY,
+    student_name VARCHAR(100) NOT NULL,
+    amount DECIMAL(10,2) CHECK (amount > 0),
+    payment_date DATE NOT NULL
+);
+
+-- ============================
+-- Part A: Successful Transaction
+-- ============================
+BEGIN TRANSACTION;
+
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (1, 'Ashish', 5000.00, '2024-06-01');
+
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (2, 'Smaran', 4500.00, '2024-06-02');
+
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (3, 'Vaibhav', 5500.00, '2024-06-03');
+
+COMMIT;
+
+-- Check after Part A
+SELECT 'After Part A' AS Stage, * FROM FeePayments;
+
+-- ==============================
+-- Part B: Transaction with ROLLBACK
+-- ==============================
+BEGIN TRANSACTION;
+
+-- Valid insert
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (4, 'Kiran', 6000.00, '2024-06-04');
+
+-- Invalid insert (duplicate ID and negative amount)
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (1, 'Ashish', -2000.00, '2024-06-05');
+
+-- If error occurs, rollback
+ROLLBACK;
+
+-- Check after Part B
+SELECT 'After Part B' AS Stage, * FROM FeePayments;
+
+-- ==============================
+-- Part C: Partial Failure Simulation
+-- ==============================
+BEGIN TRANSACTION;
+
+-- Valid insert
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (5, 'Rohan', 4000.00, '2024-06-06');
+
+-- Invalid insert (NULL student_name)
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (6, NULL, 3000.00, '2024-06-07');
+
+ROLLBACK;
+
+-- Check after Part C
+SELECT 'After Part C' AS Stage, * FROM FeePayments;
+
+-- ==========================================
+-- Part D: ACID Compliance Demonstration
+-- ==========================================
+-- Atomicity + Consistency
+BEGIN TRANSACTION;
+
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (7, 'Ravi', 5200.00, '2024-06-08');
+
+-- Intentional failure (duplicate payment_id)
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (1, 'DuplicateAshish', 6000.00, '2024-06-09');
+
+ROLLBACK;
+
+-- Check after Atomicity/Consistency test
+SELECT 'After Part D (Atomicity/Consistency)' AS Stage, * FROM FeePayments;
+
+-- Isolation: Run this part in TWO sessions
+-- Session 1:
+-- BEGIN TRANSACTION;
+-- INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+-- VALUES (8, 'Session1User', 7000.00, '2024-06-10');
+-- (Do not commit yet)
+
+-- Session 2:
+-- SELECT * FROM FeePayments; -- You will NOT see record with ID 8 yet
+
+-- After COMMIT in Session 1:
+-- COMMIT;
+
+-- Durability test (Final state after commit)
+SELECT 'Final State (Durability)' AS Stage, * FROM FeePayments;
